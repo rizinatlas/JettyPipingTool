@@ -23,6 +23,23 @@ replace('  pickAt(x,y,touch=false){','  pickAt(x,y,touch=false){\n    if(window.
 replace('  clearSelection(redraw=true){','  clearSelection(redraw=true){\n    window.JettyLineInspection?.clear(this);');
 replace('    this.drawSelectedOverlay();','    this.drawSelectedOverlay();\n    window.JettyLineInspection?.draw(this);');
 replace('</body>', `<script>${readFileSync("line-inspection.js","utf8")}</script></body>`);
+replace('</head>', `<style>
+#shared-alljoint-dialog{box-sizing:border-box;width:min(31rem,calc(100vw - 2rem));max-width:none;border:1px solid #c5d3e1;border-radius:12px;box-shadow:0 18px 60px #17355538}
+#shared-alljoint-dialog>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px}
+#shared-alljoint-dialog>header strong{font-size:16px;color:#173a5c}
+#shared-alljoint-form.dialog-content{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:14px;padding:18px 20px 20px;font-size:14px}
+#shared-alljoint-form p{margin:0;line-height:1.45}
+#shared-alljoint-form label{display:grid;gap:6px;font-size:14px;font-weight:600}
+#shared-alljoint-form input{box-sizing:border-box;display:block;width:100%;min-width:0;height:40px;margin:0;padding:6px 9px;border:1px solid #a8bed1;border-radius:6px;background:#fff;color:#173a5c;font:inherit;font-weight:400}
+#shared-alljoint-form input::file-selector-button{height:26px;margin-right:8px;padding:0 7px;border:1px solid #a8bed1;border-radius:4px;background:#eef5fa;color:#173a5c;font:inherit}
+#shared-alljoint-close,#shared-alljoint-form button[type=submit]{box-sizing:border-box;min-height:36px;margin:0;padding:0 12px;border:1px solid #a8bed1;border-radius:6px;font:600 13px Arial,Malgun Gothic,sans-serif}
+#shared-alljoint-close{background:#f4f8fb;color:#173a5c}
+#shared-alljoint-form button[type=submit]{justify-self:end;background:#19588c;border-color:#19588c;color:white}
+#shared-alljoint-form button[type=submit]:disabled{opacity:.6;cursor:progress}
+#shared-admin-status{min-height:1.45em;color:#345975;overflow-wrap:anywhere}
+#shared-alljoint-status,#web-alljoint-name{box-sizing:border-box;display:inline-block;max-width:13rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 5px;color:#345975;font-size:12px;line-height:20px;vertical-align:middle}
+#shared-alljoint-refresh,#shared-alljoint-open,#web-clear-alljoint{min-height:30px;flex-shrink:0}
+</style></head>`);
 mkdirSync('dist', { recursive: true });
 writeFileSync('dist/index.html', html);
 copyFileSync('_headers', 'dist/_headers');
