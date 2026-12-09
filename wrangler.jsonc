@@ -2,8 +2,16 @@
   "name": "jetty",
   "compatibility_date": "2026-12-09",
   "assets": {
-    "directory": "./dist"
+    "directory": "./dist",
+    "binding": "ASSETS"
   },
   "workers_dev": true,
-  "preview_urls": false
+  "preview_urls": false,
+  "main": "worker.mjs",
+  "kv_namespaces": [
+    {
+      "binding": "SHARED_ALLJOINT",
+      "id": "a59b39d0fb1d41db812156cb5a9853fc"
+    }
+  ]
 }
