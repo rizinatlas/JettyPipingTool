@@ -40,6 +40,22 @@ replace('</head>', `<style>
 #shared-alljoint-status,#web-alljoint-name{box-sizing:border-box;display:inline-block;max-width:13rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 5px;color:#345975;font-size:12px;line-height:20px;vertical-align:middle}
 #shared-alljoint-refresh,#shared-alljoint-open,#web-clear-alljoint{min-height:30px;flex-shrink:0}
 </style></head>`);
+replace("$('en-pdf-preview').onclick=launch;", "$('en-pdf-preview').onclick=async()=>{const button=$('en-pdf-preview'),status=$('en-pdf-status');button.disabled=true;status.textContent='PDF 파일 만드는 중…';try{const selected=options(),payload=build(sourceMap,selected);const screenshot=selected.scope==='CURRENT'&&selected.preset==='SCREEN'?sourceMap.canvas:null;await window.JettyDirectPDF.save(payload,screenshot);status.textContent=`PDF 다운로드 · ${payload.widthMm} × ${payload.heightMm} mm`;}catch(error){status.textContent=error.message;}finally{button.disabled=false;}};");
+replace("id=\"en-pdf-preview\">미리보기 / PDF 저장", "id=\"en-pdf-preview\">PDF 다운로드");
+replace("<option value=\"A3\" selected>", "<option value=\"A3\">");
+replace("<option value=\"ROLL\">초대형", "<option value=\"ROLL\" selected>최대");
+replace("<option value=\"SCREEN\">화면의 표시 항목 따름", "<option value=\"SCREEN\" selected>화면의 표시 항목 따름");
+replace("<option value=\"CLEAN\">용접 상태 중심 (기본)", "<option value=\"CLEAN\">용접 상태 중심");
+replace("벡터 PDF로 출력하여 확대해도 선·문자·조인트가 선명합니다. A0 범위의 전체 맵도 A3 또는 A4로 출력할 수 있습니다. 도면명은 선택한 용지 기준으로 우측 상단에 표시됩니다.", "선택한 크기로 PDF 파일을 바로 다운로드합니다. 최대 용지는 5,000 × 3,535 mm입니다.");
+replace("기본은 용접 기호·조인트 번호만 표시합니다. 지시선·스풀·치수·PAR 이름은 아래에서 선택할 수 있습니다. 화면의 설정은 변경하지 않습니다.", "현재 화면 또는 전체 E/N 맵을 선택하고 PDF를 다운로드하십시오.");
+replace("const titles=wrapPrintText(title,leftWidth,17,'bold');", "const printScale=Math.max(.6,shortEdge/210),titleSize=17*printScale,detailSize=11*printScale;const titles=wrapPrintText(title,leftWidth,titleSize,'bold');");
+replace("const labelY=m+11,nameStart", "const labelY=m+detailSize,nameStart");
+replace("wrapPrintText(summary,leftWidth,11),summaryStart=m+16+titles.length*20;", "wrapPrintText(summary,leftWidth,detailSize),summaryStart=m+16*printScale+titles.length*20*printScale;");
+replace("summaryRows.length-1)*14)+16;", "summaryRows.length-1)*14*printScale)+16*printScale;");
+replace("txt(m,m+16+i*20,line,17,'bold')", "txt(m,m+(16+i*20)*printScale,line,titleSize,'bold')");
+replace("txt(m,summaryStart+i*14,line,11)", "txt(m,summaryStart+i*14*printScale,line,detailSize)");
+replace("txt(W-m,labelY,'도면명',11,'bold','end')", "txt(W-m,labelY,'도면명',detailSize,'bold','end')");
+replace('</body>', `<script>${readFileSync("direct-en-pdf.js","utf8")}</script></body>`);
 mkdirSync('dist', { recursive: true });
 writeFileSync('dist/index.html', html);
 copyFileSync('_headers', 'dist/_headers');
