@@ -16,6 +16,11 @@ if (html.includes('ticket=analysisTicket,maxPages=WEB_DRAWING_LIMIT')) {
   replace('도면 최대 5장 · ALLJOINT는 이 브라우저에 저장됩니다.', '도면 PDF 최대 5개 · 여러 페이지 PDF 지원 · ALLJOINT는 이 브라우저에 저장됩니다.');
   html = html.replace(/function drawingPageCount\(documents\)\{[^}]*\}\r?\n/, '');
 }
+replace('JSON.stringify([r.cap1,r.cap2,r.dateState,r.date])','JSON.stringify([r.cap1,r.cap2,r.dateState,r.date,r.conflictGroup])');
+replace('<button type="button" id="project-spool">', '<button type="button" id="shared-alljoint-refresh">공용 ALLJOINT 새로고침</button><button type="button" id="shared-alljoint-open">관리자 갱신</button><span id="shared-alljoint-status" role="status"></span><button type="button" id="project-spool">');
+replace('</body>', `<dialog id="shared-alljoint-dialog" class="par-dialog"><header><strong>공용 ALLJOINT 갱신</strong><button id="shared-alljoint-close" type="button">닫기</button></header><form id="shared-alljoint-form" class="dialog-content"><p>이 파일에서 추출한 조인트 실적은 사이트 방문자 모두가 열람할 수 있습니다.</p><p><label>ALLJOINT 엑셀 <input type="file" name="file" accept=".xlsx" required></label></p><p><label>관리자 암호 <input type="password" name="password" minlength="16" maxlength="128" autocomplete="current-password" required></label></p><button type="submit">공용 실적 갱신</button><p id="shared-admin-status" role="status"></p></form></dialog><script src="/shared-alljoint.js" defer></script></body>`);
 mkdirSync('dist', { recursive: true });
 writeFileSync('dist/index.html', html);
 copyFileSync('_headers', 'dist/_headers');
+
+copyFileSync('shared-alljoint.js', 'dist/shared-alljoint.js');
