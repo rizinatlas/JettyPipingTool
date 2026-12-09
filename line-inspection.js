@@ -32,10 +32,42 @@
   map.draw();
   return true;
  }
+ function drawOverview(map) {
+  if(map.mode!=='model'||map.width<180||map.height<120)return;
+  const anchors=new Map(),W=map.width,H=map.height;
+  for(const edge of state.routeEdges){
+   if(!visible(map,edge))continue;
+   const pts=edge.points||[];
+   for(let i=1;i<pts.length;i++){
+    const p=pts[i-1],q=pts[i];
+    if(![p.e,p.n,q.e,q.n].every(Number.isFinite))continue;
+    const a=map.screen(p),b=map.screen(q),x=(a.x+b.x)/2,y=(a.y+b.y)/2,length=Math.hypot(a.x-b.x,a.y-b.y);
+    if(x<20||x>W-20||y<24||y>H-24||length<6||length<=(anchors.get(edge.page)?.length||0))continue;
+    anchors.set(edge.page,{x,y,length});
+   }
+  }
+  const c=map.ctx,placed=[],size=Math.max(12,Math.min(17,W*.013)),height=size+11;
+  c.save();c.font='bold '+size+'px Arial, Malgun Gothic, sans-serif';c.textBaseline='middle';
+  for(const id of state.pageIdentities){
+   const p=anchors.get(id.pdfPage);if(!p||!id.isoNo)continue;
+   const label=id.isoNo+(id.sheetNo==null?'':' · SHT '+String(id.sheetNo).padStart(2,'0'));
+   const width=c.measureText(label).width+12;
+   if(width>W-20)continue;
+   const fits=r=>r.x>=8&&r.x+r.w<=W-8&&r.y>=8&&r.y+r.h<=H-8&&!placed.some(b=>r.x<b.x+b.w+8&&r.x+r.w+8>b.x&&r.y<b.y+b.h+8&&r.y+r.h+8>b.y);
+   const options=[[p.x+26,p.y-height-24],[p.x-width-26,p.y-height-24],[p.x+26,p.y+22],[p.x-width-26,p.y+22]];
+   const box=options.map(([x,y])=>({x,y,w:width,h:height})).find(fits);if(!box)continue;
+   placed.push(box);
+   c.strokeStyle='#456d92';c.lineWidth=1.2;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(box.x<p.x?box.x+box.w:box.x,box.y+height/2);c.stroke();
+   c.fillStyle='#f5faff';c.fillRect(box.x,box.y,box.w,box.h);c.strokeRect(box.x,box.y,box.w,box.h);
+   c.fillStyle='#173a5c';c.fillText(label,box.x+6,box.y+height/2);
+   if(placed.length>=8)break;
+  }
+  c.restore();
+ }
  function draw(map) {
   if(map._pdfLayers)return;
   const selection=selections.get(map);
-  if (!selection) return;
+  if (!selection) {drawOverview(map);return;}
   const {edge,hit}=selection.items[selection.index];
   if (!state.routeEdges.includes(edge)||!visible(map,edge)) {selections.delete(map);return;}
   const a=map.screen(edge.points[hit.i-1]),b=map.screen(edge.points[hit.i]);
