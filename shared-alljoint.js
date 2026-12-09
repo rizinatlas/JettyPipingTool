@@ -5,6 +5,28 @@
  const encoder = new TextEncoder();
  const sharedFields = ['key','iso','sheet','joint','date','dateState','done','parRemark','groundWeldReference','jointStatus','nps','line','scope','spool1','spool2','row'];
  let lastVersion = '', refreshing = false;
+ function fileDate(name) {
+  const match=String(name||'').match(/(?:^|[^\d])((?:19|20)\d{2})[._-]?(\d{2})[._-]?(\d{2})/u);
+  if(!match)return '';
+  const date=match.slice(1,4).join('-'), check=new Date(date+'T00:00:00Z');
+  return Number.isFinite(check.valueOf()) && check.toISOString().slice(0,10)===date?date:'';
+ }
+ window.JettyAlljointHeader=(source,data)=>{
+  const label=document.getElementById('active-alljoint-file'), date=document.getElementById('active-alljoint-date');
+  if(!label||!date)return;
+  const shared=source==='공용 ALLJOINT';
+  const file=shared?data?.filename:source;
+  const updated=shared&&data?.updatedAt?new Date(data.updatedAt):null;
+  const info=[];
+  const basis=fileDate(file);
+  if(basis)info.push('파일 기준일 '+basis);
+  if(updated&&Number.isFinite(updated.valueOf()))info.push('공용 갱신 '+updated.toLocaleString('ko-KR'));
+  if(!info.length&&source)info.push('파일 기준일 미확인');
+  label.textContent=source?(shared?'공용 · ':'직접 로드 · ')+(file||'파일명 미기록'):'미등록';
+  label.title=file||'';
+  date.textContent=info.join(' · ');
+ };
+
  async function refresh() {
   if (refreshing || !window.ParApp?.project || ParApp.busy || JettyWeldStatus.loading) return;
   refreshing = true;
@@ -84,7 +106,7 @@
    if(!parts.length)throw new Error('공용 ALLJOINT에 등록할 유효한 조인트가 없습니다.');
    if(total>maxBytes)throw new Error('추출한 공용 데이터가 50 MiB를 초과했습니다.');
    const id=crypto.randomUUID(), url=endpoint+'?version='+id;
-   const headers={'Content-Type':'application/json',Authorization:'Bearer '+password.value};
+   const headers={'Content-Type':'application/json',Authorization:'Bearer '+password.value,'X-Alljoint-Filename':encodeURIComponent(file.name)};
    async function send(method,suffix,body) {
     const response=await fetch(url+suffix,{method,headers,body,signal:AbortSignal.timeout(20000)});
     if(response.status===409)return null;

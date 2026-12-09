@@ -57,7 +57,14 @@ async function stage(request,kv,version,part) {
  await kv.put(partKey(version,part),text,{metadata:{bytes,rows:records.length}});
  return json({ok:true});
 }
-async function publish(kv,version,parts) {
+function uploadFilename(value) {
+ if(!value || value.length>2048)return '';
+ try{
+  const name=decodeURIComponent(value).trim();
+  return name.length<=255 && !name.includes(String.fromCharCode(92)) && !/[\/\x00-\x1f\x7f]/u.test(name) && /\.xlsx$/i.test(name)?name:'';
+ }catch{return '';}
+}
+async function publish(kv,version,parts,filename) {
  if(!Number.isInteger(parts)||parts<1||parts>MAX_PARTS)return json({error:'잘못된 업로드 조각 수입니다.'},400);
  const existing=await kv.get(KEY,'json');
  if(existing?.version===version)return json({updatedAt:existing.updatedAt,rows:existing.rows});
@@ -73,7 +80,7 @@ async function publish(kv,version,parts) {
  if(rows>MAX_ROWS)return json({error:'공용 ALLJOINT는 최대 300,000행을 지원합니다.'},400);
  const updatedAt=new Date().toISOString();
  const previous=existing?.version?{version:existing.version,parts:existing.parts}:null;
- await kv.put(KEY,JSON.stringify({version,parts,rows,updatedAt,previous}));
+ await kv.put(KEY,JSON.stringify({version,parts,rows,updatedAt,filename,previous}));
  await removeParts(kv,existing?.previous);
  return json({updatedAt,rows});
 }
@@ -82,8 +89,8 @@ async function current(kv, version, part) {
  if(!data)return json({error:'공용 ALLJOINT 미등록'},404);
  if(!version){
   if(!data.version)return json(data);
-  const {rows,updatedAt,parts}=data;
-  return json({version:data.version,parts,stats:{rows},updatedAt,sourceName:'공용 ALLJOINT',sheets:[],rejected:[]});
+  const {rows,updatedAt,filename,parts}=data;
+  return json({version:data.version,parts,stats:{rows},updatedAt,filename,sourceName:'공용 ALLJOINT',sheets:[],rejected:[]});
  }
  const allowed=data.version===version?data:data.previous?.version===version?data.previous:null;
  if(!allowed||!Number.isInteger(part)||part<0||part>=allowed.parts)return json({error:'공용 ALLJOINT 조각을 찾을 수 없습니다.'},404);
@@ -102,7 +109,7 @@ export default {
     if(!await authorized(request,env.ALLJOINT_ADMIN_SECRET))return json({error:'관리자 암호를 확인하십시오.'},401);
     if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(version||''))return json({error:'페이지를 새로고침하고 다시 시도하십시오.'},400);
     if(request.method==='PUT')return stage(request,kv,version,index===null?-1:Number(index));
-    if(request.method==='POST')return publish(kv,version,Number(url.searchParams.get('parts')));
+    if(request.method==='POST')return publish(kv,version,Number(url.searchParams.get('parts')),uploadFilename(request.headers.get('X-Alljoint-Filename')));
     const active=await kv.get(KEY,'json');
     if(active?.version!==version&&active?.previous?.version!==version){
       const items=await listParts(kv,version);

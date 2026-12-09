@@ -56,6 +56,11 @@ replace("txt(m,m+16+i*20,line,17,'bold')", "txt(m,m+(16+i*20)*printScale,line,ti
 replace("txt(m,summaryStart+i*14,line,11)", "txt(m,summaryStart+i*14*printScale,line,detailSize)");
 replace("txt(W-m,labelY,'도면명',11,'bold','end')", "txt(W-m,labelY,'도면명',detailSize,'bold','end')");
 replace('</body>', `<script>${readFileSync("direct-en-pdf.js","utf8")}</script></body>`);
+
+replace('<nav class="main-tabs" aria-label="주 메뉴">','<div class="active-alljoint" role="status" aria-live="polite"><strong>적용 ALLJOINT</strong><span id="active-alljoint-file">미등록</span><span id="active-alljoint-date"></span></div><nav class="main-tabs" aria-label="주 메뉴">');
+replace('root.JETTY_STATUS_RESULT=summary;', 'root.JETTY_STATUS_RESULT=summary;root.JettyAlljointHeader?.(sourceName,dataset);');
+replace('sourceName:JettyWeldStatus.sourceName}:null;updateCache()', 'sourceName:JettyWeldStatus.sourceName,filename:JettyWeldStatus.data.filename,updatedAt:JettyWeldStatus.data.updatedAt}:null;updateCache()');
+replace('</head>', '<style>.active-alljoint{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;min-height:28px;padding:5px 14px;box-sizing:border-box;background:#f0f6fb;border-bottom:1px solid #d5e3ef;color:#234b6a;font-size:13px;line-height:1.4}.active-alljoint strong{color:#164872}.active-alljoint span{min-width:0;overflow-wrap:anywhere}#active-alljoint-file{font-weight:600}#active-alljoint-date{color:#4a6277}#active-alljoint-date:empty{display:none}</style></head>');
 mkdirSync('dist', { recursive: true });
 writeFileSync('dist/index.html', html);
 copyFileSync('_headers', 'dist/_headers');
