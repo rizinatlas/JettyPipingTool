@@ -109,7 +109,11 @@ export default {
     if(!await authorized(request,env.ALLJOINT_ADMIN_SECRET))return json({error:'관리자 암호를 확인하십시오.'},401);
     if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(version||''))return json({error:'페이지를 새로고침하고 다시 시도하십시오.'},400);
     if(request.method==='PUT')return stage(request,kv,version,index===null?-1:Number(index));
-    if(request.method==='POST')return publish(kv,version,Number(url.searchParams.get('parts')),uploadFilename(request.headers.get('X-Alljoint-Filename')));
+    if(request.method==='POST'){
+      const filename=uploadFilename(request.headers.get('X-Alljoint-Filename'));
+      if(!filename)return json({error:'파일명을 저장할 수 없습니다. 웹앱을 새로고침한 뒤 ALLJOINT를 다시 선택하십시오.'},400);
+      return publish(kv,version,Number(url.searchParams.get('parts')),filename);
+    }
     const active=await kv.get(KEY,'json');
     if(active?.version!==version&&active?.previous?.version!==version){
       const items=await listParts(kv,version);
