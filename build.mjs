@@ -6,7 +6,7 @@ function replace(oldText, newText) {
 }
 replace(
   '<small>2026-12-03</small></div>',
-  '<small>2026-12-03</small><br><a href="https://github.com/rizinatlas/JettyPipingTool/releases/download/windows-v3.1.0/DONGIL_Jetty_Piping_Tool_3.1.0_Windows.zip">Windows 3.1.0 다운로드</a></div>'
+  '<small>2026-12-03</small><br><a href="https://github.com/rizinatlas/JettyPipingTool/releases/download/windows-v3.1.1/DONGIL_Jetty_Piping_Tool_3.1.1_Windows.zip">Windows 3.1.1 다운로드</a></div>'
 );
 if (html.includes('ticket=analysisTicket,maxPages=WEB_DRAWING_LIMIT')) {
   replace('ticket=analysisTicket,maxPages=WEB_DRAWING_LIMIT', 'ticket=analysisTicket');
