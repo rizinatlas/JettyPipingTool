@@ -64,6 +64,7 @@ replace('</head>', '<style>.active-alljoint{display:flex;flex-wrap:wrap;gap:4px 
 const originalRouteEndpoints="  if(members.length!==2&&cut.from?.key&&cut.to?.key){\n   const from=members.filter(j=>jk(j)===cut.from.key),to=members.filter(j=>jk(j)===cut.to.key);\n   if(from.length===1&&to.length===1&&from[0]!==to[0])members=[from[0],to[0]];\n  }";
 replace(originalRouteEndpoints.replaceAll('\n','\r\n')===originalRouteEndpoints||html.includes(originalRouteEndpoints)?originalRouteEndpoints:originalRouteEndpoints.replaceAll('\n','\r\n'), "  if(cut.from?.kind==='DATUM'||cut.to?.kind==='DATUM')continue;\n  const fromKey=cut.from?.key,toKey=cut.to?.key;\n  if(fromKey&&toKey){\n   const from=members.find(j=>jk(j)===fromKey),to=members.find(j=>jk(j)===toKey);\n   // A continuation endpoint is not a second weld on this sheet. Preserve\n   // the solver's route when a component number also occurs at the other end.\n   if(!from||!to||from===to)continue;\n   members=[from,to];\n  }");
 replace('c.setLineDash(edge.review&&this.detailLevel>0?[7,4]:[])', 'c.setLineDash([])');
+replace("c.strokeStyle=edge.review?'#a66b00':(window.ParTheme?.color('pipeLine','#1461b5')??('#1461b5'));","c.strokeStyle=window.ParTheme?.color('pipeLine','#1461b5')??'#1461b5';");
 mkdirSync('dist', { recursive: true });
 writeFileSync('dist/index.html', html);
 copyFileSync('_headers', 'dist/_headers');
