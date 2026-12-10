@@ -103,7 +103,7 @@
     anchors.set(edge.page,{x,y,length,item:{edge,hit:{i,t:.5,d:0}}});
    }
   }
-  const c=map.ctx,placed=[],size=9+(Math.max(13,Math.min(17,W*.013))-9)*growth,pad=3+3*growth,height=size+2*pad,leader=Math.min(235,Math.max(64,H*(.12+.12*growth)));
+  const c=map.ctx,placed=[],reserved=[],size=9+(Math.max(13,Math.min(17,W*.013))-9)*growth,pad=3+3*growth,height=size+2*pad,leader=Math.min(235,Math.max(64,H*(.12+.12*growth)));
   c.save();c.globalAlpha=visibility;c.font='bold '+size+'px Arial, Malgun Gothic, sans-serif';c.textBaseline='middle';
   const inside=r=>r.x>=8&&r.x+r.w<=W-8&&r.y>=8&&r.y+r.h<=H-8;
   const overlaps=(a,b,gap)=>a.x<b.x+b.w+gap&&a.x+a.w+gap>b.x&&a.y<b.y+b.h+gap&&a.y+a.h+gap>b.y;
@@ -123,9 +123,8 @@
    const a=map.screen(edge.points[hit.i-1]),b=map.screen(edge.points[hit.i]);
    const p={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
    const box={x:p.x+saved.dx,y:p.y+saved.dy,w:saved.w,h:saved.h,item,anchor:p,label:saved.label};
-   if(inside(box)&&p.x>=0&&p.x<=W&&p.y>=0&&p.y<=H){
-    box.end=leaderEnd(box,p);placed.push(box);
-   }
+   box.end=leaderEnd(box,p);reserved.push(box);
+   if(inside(box)&&p.x>=0&&p.x<=W&&p.y>=0&&p.y<=H)placed.push(box);
   }
   for(const id of state.pageIdentities){
    if(placed.length>=8)break;
@@ -134,7 +133,7 @@
    const width=c.measureText(label).width+2*pad;
    if(width>W-20)continue;
    const fits=r=>inside(r)&&
-    !placed.some(b=>overlaps(r,b,9)||crossesBox(b.anchor,b.end,r,4)||crossesBox(r.anchor,r.end,b,4)||intersectsLeader(r,b))&&
+    !reserved.some(b=>overlaps(r,b,9)||crossesBox(b.anchor,b.end,r,4)||crossesBox(r.anchor,r.end,b,4)||intersectsLeader(r,b))&&
     !segments.some(([a,b])=>crossesBox(a,b,r,22))&&
     !(map.hitTargets||[]).some(t=>t.visible!==false&&(
       (t.rect&&overlaps(r,{x:t.rect.left,y:t.rect.top,w:t.rect.right-t.rect.left,h:t.rect.bottom-t.rect.top},8))||
@@ -151,7 +150,7 @@
    }).find(fits);
    if(!box)continue;
    layout.positions.set(id.pdfPage,{item:p.item,dx:box.x-p.x,dy:box.y-p.y,w:width,h:height,label});
-   placed.push(box);
+   placed.push(box);reserved.push(box);
   }
   for(const box of placed){
    c.strokeStyle='#456d92';c.lineWidth=1.2;c.beginPath();c.moveTo(box.anchor.x,box.anchor.y);c.lineTo(box.end.x,box.end.y);c.stroke();
