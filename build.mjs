@@ -4,6 +4,10 @@ function replace(oldText, newText) {
   if (html.split(oldText).length !== 2) throw new Error('Unexpected Jetty source: ' + oldText);
   html = html.replace(oldText, () => newText);
 }
+replace(
+  '<small>2026-12-03</small></div>',
+  '<small>2026-12-03</small><br><a href="https://github.com/rizinatlas/JettyPipingTool/releases/download/windows-v3.1.0/DONGIL_Jetty_Piping_Tool_3.1.0_Windows.zip">Windows 3.1.0 다운로드</a></div>'
+);
 if (html.includes('ticket=analysisTicket,maxPages=WEB_DRAWING_LIMIT')) {
   replace('ticket=analysisTicket,maxPages=WEB_DRAWING_LIMIT', 'ticket=analysisTicket');
   replace("if(pdf.numPages>maxPages)throw new Error(`도면은 PDF 페이지 기준으로 최대 5장까지 등록할 수 있습니다. 남은 자리: ${maxPages}장.`);", "if(pdf.numPages>300)throw new Error('PDF 한 파일은 최대 300페이지까지 분석할 수 있습니다.');");
