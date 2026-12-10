@@ -163,7 +163,6 @@
   if((selection.scale>0&&scale/selection.scale<.6)||!state.routeEdges.includes(edge)||!visible(map,edge)){
    selections.delete(map);setBadge(map);drawOverview(map);return;
   }
-  highlightSheet(map,edge.page);
   const identity=state.pageIdentities.find(id=>id.pdfPage===edge.page);
   const drawing=identity?.isoNo||edge.isoNo||identity?.drawingInfo?.values?.dwg||'도면번호 미확인';
   const sheet=identity?.sheetNo==null?'SHT 미확인':'SHT '+String(identity.sheetNo).padStart(2,'0');
@@ -197,5 +196,13 @@
   }
   c.restore();
  }
- window.JettyLineInspection={pick,draw,clear:map=>selections.delete(map)};
+ function drawHighlight(map){
+  if(map._pdfLayers||!showSheets)return;
+  const selection=selections.get(map);
+  if(!selection)return;
+  const {edge}=selection.items[selection.index];
+  if((selection.scale>0&&pixelScale(map)/selection.scale<.6)||!state.routeEdges.includes(edge)||!visible(map,edge))return;
+  highlightSheet(map,edge.page);
+ }
+ window.JettyLineInspection={pick,draw,drawHighlight,clear:map=>selections.delete(map)};
 })();
