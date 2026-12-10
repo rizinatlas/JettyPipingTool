@@ -111,6 +111,45 @@
   if(badge.textContent!==text)badge.textContent=text;
   badge.hidden=!text;
  }
+ function drawCornerBadge(map,selection,text){
+  const c=map.ctx,width=map.width,height=map.height,inset=12,h=24;
+  if(width<180||height<90)return false;
+  c.save();c.font='600 12px Arial, Malgun Gothic, sans-serif';c.textBaseline='middle';
+  let label=text;
+  while(label.length>1&&c.measureText(label).width>width-2*inset-20)label=label.slice(0,-1);
+  if(label!==text)label=label.slice(0,-1)+'…';
+  const w=c.measureText(label).width+18;
+  const corners=[[width-inset-w,inset],[inset,inset],[width-inset-w,height-inset-h],[inset,height-inset-h]];
+  function available(index){
+   const [x,y]=corners[index],pad=8,top=y-pad,bottom=y+h+pad,left=x-pad,right=x+w+pad;
+   const overlaps=(a,b,d,e)=>a<=right&&b>=left&&d<=bottom&&e>=top;
+   for(const target of map.hitTargets||[]){
+    if(target.visible===false)continue;
+    const r=target.rect;
+    if(r&&overlaps(r.left,r.right,r.top,r.bottom))return false;
+    if(Number.isFinite(target.x)&&Number.isFinite(target.y)&&overlaps(target.x-8,target.x+8,target.y-8,target.y+8))return false;
+   }
+   for(const route of state.routeEdges){
+    if(!visible(map,route))continue;
+    let previous=null;
+    for(const point of route.points||[]){
+     if(!Number.isFinite(point.e)||!Number.isFinite(point.n)){previous=null;continue;}
+     const p=map.screen(point);
+     if(previous&&overlaps(Math.min(previous.x,p.x),Math.max(previous.x,p.x),Math.min(previous.y,p.y),Math.max(previous.y,p.y)))return false;
+     previous=p;
+    }
+   }
+   return true;
+  }
+  if(selection.badgeCorner===undefined)selection.badgeCorner=corners.findIndex((_,i)=>available(i));
+  const index=selection.badgeCorner;
+  if(index<0||!available(index)){c.restore();return false;}
+  const [x,y]=corners[index];
+  c.fillStyle='#fff9e3';c.strokeStyle='#c79b28';c.lineWidth=1;
+  c.fillRect(x,y,w,h);c.strokeRect(x,y,w,h);
+  c.fillStyle='#57410b';c.fillText(label,x+9,y+h/2);c.restore();
+  return true;
+ }
  function draw(map) {
   if(map._pdfLayers)return;
   labelHits.delete(map);
@@ -129,7 +168,8 @@
   const drawing=identity?.isoNo||edge.isoNo||identity?.drawingInfo?.values?.dwg||'도면번호 미확인';
   const sheet=identity?.sheetNo==null?'SHT 미확인':'SHT '+String(identity.sheetNo).padStart(2,'0');
   const cycle=selection.items.length>1?' · '+(selection.index+1)+'/'+selection.items.length:'';
-  setBadge(map,drawing+' · '+sheet+cycle);
+  const label=drawing+' · '+sheet+cycle;
+  setBadge(map,drawCornerBadge(map,selection,label)?'':label);
  }
  function highlightSheet(map,page){
   const c=map.ctx;
