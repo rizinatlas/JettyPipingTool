@@ -71,6 +71,34 @@ replace('c.setLineDash(edge.review&&this.detailLevel>0?[7,4]:[])', 'c.setLineDas
 replace("c.strokeStyle=edge.review?'#a66b00':(window.ParTheme?.color('pipeLine','#1461b5')??('#1461b5'));","c.strokeStyle=window.ParTheme?.color('pipeLine','#1461b5')??'#1461b5';");
 replace('      this.drawWeldMarkers(this.pipeWelds());','      window.JettyLineInspection?.drawHighlight(this);\n      this.drawWeldMarkers(this.pipeWelds());');
 mkdirSync('dist', { recursive: true });
+replace('active=new Map(),coverage=[],rows=[],packing=input.yandaPacking',
+  'active=new Map(),coverage=[],rows=[],supports=[],packing=input.yandaPacking');
+replace("  const table=items.filter(j=>['MAIN_WELD','SUPPORT_WELD','THREADED_JOINT','BOLTED_JOINT'].includes(j.pointRole));",
+  `  const table=items.filter(j=>['MAIN_WELD','SUPPORT_WELD','THREADED_JOINT','BOLTED_JOINT'].includes(j.pointRole));
+  for(const material of d.result.materials||[]){
+   if(Number(material.page)!==Number(page)||!/^SUPPORTS?$/i.test(String(material.section||'').trim()))continue;
+   supports.push({iso,sheet,rev,area:area(iso,d.name),service,line,file:d.name,page,material});
+  }`);
+replace("let work=yanda?'YANDA 기제작':role==='SUPPORT_WELD'?'SUPPORT WELD':",
+  "let work=role==='SUPPORT_WELD'||/^S\\d+[A-Z]*$/i.test(String(j.label||'').trim())?'SUPPORT WELD':yanda?'YANDA 기제작':");
+replace('coverage.sort(order);return {rows,coverage};','coverage.sort(order);supports.sort(order);return {rows,coverage,supports};');
+replace('if(!p)return {rows:[],coverage:[]};const stamp=', 'if(!p)return {rows:[],coverage:[],supports:[]};const stamp=');
+replace("function filtered(){return data().rows.filter(r=>(!options.iso||r.iso===options.iso)&&(!options.area||r.area===options.area)&&(!options.scope||r.scope===options.scope)&&(!options.review||r.issues.length));}",
+  `function inDrawingScope(r){return (!options.iso||r.iso===options.iso)&&(!options.area||r.area===options.area);}
+function volumeScope(r){return inDrawingScope(r)&&(!options.scope||r.scope===options.scope)&&(!options.review||r.issues.length);}
+function filtered(){return data().rows.filter(r=>r.work!=='SUPPORT WELD'&&volumeScope(r));}
+function supportWeldRows(){return data().rows.filter(r=>r.work==='SUPPORT WELD'&&inDrawingScope(r));}
+function supportLogRows(){return data().supports.filter(inDrawingScope).map(({iso,sheet,rev,area,service,line,file,page,material:m})=>[
+ iso,sheet,rev,area,service,line,m.category,m.pt_no,m.item_code,m.description,m.nps,
+ m.quantity===''||m.quantity==null||!Number.isFinite(Number(m.quantity))?m.quantity:Number(m.quantity),m.unit,file,page
+]);}`);
+replace(" {name:'Drawing Register',headers:",
+  ` {name:'Support Log',headers:['도면번호','SHT No.','Rev','Area','Line Service','Line No.','자재 구분','PT No.','Item Code','서포트 설명','구경 (in)','수량','단위','원본 PDF','PDF Page'],rows:supportLogRows(),options:{frozenCols:4,widths:[28,12,10,10,14,31,16,12,23,55,14,12,10,65,12]}},
+ {name:'Support Weld List',headers:C.headers,rows:supportWeldRows().map(C.values),options:{frozenCols:4,dateCols:[15],widths:C.headers.map((_,i)=>[0,6,23].includes(i)?55:23)}},
+ {name:'Drawing Register',headers:`);
+replace("['기타 작업','서포트·나사 연결·볼팅은 상세표에 남기고 배관 용접 합계에서 분리']",
+  "['서포트','Support Log는 도면 BOM의 SUPPORTS 항목과 수량, Support Weld List는 서포트 용접 번호. 두 시트에 Area·도면 필터 적용'],['기타 작업','나사 연결·볼팅은 상세표에 남기고 배관 용접 합계에서 분리']");
+
 writeFileSync('dist/index.html', html);
 copyFileSync('_headers', 'dist/_headers');
 
