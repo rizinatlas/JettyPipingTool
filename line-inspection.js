@@ -1,5 +1,5 @@
 (() => {
- const selections = new WeakMap(), labelHits = new WeakMap(), badges = new WeakMap();
+ const selections = new WeakMap(), labelHits = new WeakMap(), overviewLayouts = new WeakMap(), badges = new WeakMap();
  const option = (id) => document.getElementById(id);
  const preference='jetty-show-sheet-numbers';
  let showSheets=true;
@@ -86,6 +86,11 @@
   if(scale<=2.5)return;
   const visibility=Math.min(1,(scale-2.5)/4), growth=Math.min(1,(scale-2.5)/10);
   const anchors=new Map(),segments=[],W=map.width,H=map.height;
+  let layout=overviewLayouts.get(map);
+  if(!layout||Math.abs(layout.scale-scale)>.000001||layout.w!==W||layout.h!==H||layout.edges!==state.routeEdges){
+   layout={scale,w:W,h:H,edges:state.routeEdges,positions:new Map()};
+   overviewLayouts.set(map,layout);
+  }
   for(const edge of state.routeEdges){
    if(!visible(map,edge))continue;
    const pts=edge.points||[];
@@ -100,14 +105,36 @@
   }
   const c=map.ctx,placed=[],size=9+(Math.max(13,Math.min(17,W*.013))-9)*growth,pad=3+3*growth,height=size+2*pad,leader=Math.min(235,Math.max(64,H*(.12+.12*growth)));
   c.save();c.globalAlpha=visibility;c.font='bold '+size+'px Arial, Malgun Gothic, sans-serif';c.textBaseline='middle';
+  const inside=r=>r.x>=8&&r.x+r.w<=W-8&&r.y>=8&&r.y+r.h<=H-8;
+  const overlaps=(a,b,gap)=>a.x<b.x+b.w+gap&&a.x+a.w+gap>b.x&&a.y<b.y+b.h+gap&&a.y+a.h+gap>b.y;
+  function leaderEnd(box,p){
+   return {x:Math.max(box.x,Math.min(box.x+box.w,p.x)),y:Math.max(box.y,Math.min(box.y+box.h,p.y))};
+  }
+  function intersectsLeader(a,b){
+   const cross=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);
+   const ap=cross(a.anchor,a.end,b.anchor),aq=cross(a.anchor,a.end,b.end);
+   const bp=cross(b.anchor,b.end,a.anchor),bq=cross(b.anchor,b.end,a.end);
+   return ap*aq<0&&bp*bq<0;
+  }
+  // Reproject previously positioned labels without changing their offset at this scale.
+  for(const saved of layout.positions.values()){
+   const {item}=saved,{edge,hit}=item;
+   if(!visible(map,edge))continue;
+   const a=map.screen(edge.points[hit.i-1]),b=map.screen(edge.points[hit.i]);
+   const p={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+   const box={x:p.x+saved.dx,y:p.y+saved.dy,w:saved.w,h:saved.h,item,anchor:p,label:saved.label};
+   if(inside(box)&&p.x>=0&&p.x<=W&&p.y>=0&&p.y<=H){
+    box.end=leaderEnd(box,p);placed.push(box);
+   }
+  }
   for(const id of state.pageIdentities){
-   const p=anchors.get(id.pdfPage);if(!p||!id.isoNo)continue;
+   if(placed.length>=8)break;
+   const p=anchors.get(id.pdfPage);if(!p||!id.isoNo||layout.positions.has(id.pdfPage))continue;
    const label=id.isoNo+(id.sheetNo==null?'':' · SHT '+String(id.sheetNo).padStart(2,'0'));
    const width=c.measureText(label).width+2*pad;
    if(width>W-20)continue;
-   const overlaps=(a,b,gap)=>a.x<b.x+b.w+gap&&a.x+a.w+gap>b.x&&a.y<b.y+b.h+gap&&a.y+a.h+gap>b.y;
-   const fits=r=>r.x>=8&&r.x+r.w<=W-8&&r.y>=8&&r.y+r.h<=H-8&&
-    !placed.some(b=>overlaps(r,b,9))&&
+   const fits=r=>inside(r)&&
+    !placed.some(b=>overlaps(r,b,9)||crossesBox(b.anchor,b.end,r,4)||crossesBox(r.anchor,r.end,b,4)||intersectsLeader(r,b))&&
     !segments.some(([a,b])=>crossesBox(a,b,r,22))&&
     !(map.hitTargets||[]).some(t=>t.visible!==false&&(
       (t.rect&&overlaps(r,{x:t.rect.left,y:t.rect.top,w:t.rect.right-t.rect.left,h:t.rect.bottom-t.rect.top},8))||
@@ -118,13 +145,18 @@
      [p.x+13,p.y+range],[p.x-width-13,p.y+range],
      [p.x+range,p.y-height/2],[p.x-width-range,p.y-height/2]);
    }
-   const box=options.map(([x,y])=>({x,y,w:width,h:height})).find(fits);if(!box)continue;
-   box.item=p.item;
+   const box=options.map(([x,y])=>{
+    const rect={x,y,w:width,h:height,item:p.item,anchor:p,label};
+    rect.end=leaderEnd(rect,p);return rect;
+   }).find(fits);
+   if(!box)continue;
+   layout.positions.set(id.pdfPage,{item:p.item,dx:box.x-p.x,dy:box.y-p.y,w:width,h:height,label});
    placed.push(box);
-   c.strokeStyle='#456d92';c.lineWidth=1.2;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(Math.max(box.x,Math.min(box.x+box.w,p.x)),Math.max(box.y,Math.min(box.y+height,p.y)));c.stroke();
+  }
+  for(const box of placed){
+   c.strokeStyle='#456d92';c.lineWidth=1.2;c.beginPath();c.moveTo(box.anchor.x,box.anchor.y);c.lineTo(box.end.x,box.end.y);c.stroke();
    c.fillStyle='#f5faff';c.fillRect(box.x,box.y,box.w,box.h);c.strokeRect(box.x,box.y,box.w,box.h);
-   c.fillStyle='#173a5c';c.fillText(label,box.x+pad,box.y+height/2);
-   if(placed.length>=8)break;
+   c.fillStyle='#173a5c';c.fillText(box.label,box.x+pad,box.y+box.h/2);
   }
   c.restore();
   labelHits.set(map,placed);
