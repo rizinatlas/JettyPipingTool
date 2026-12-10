@@ -1,5 +1,5 @@
 (() => {
- const selections = new WeakMap(), labelHits = new WeakMap();
+ const selections = new WeakMap(), labelHits = new WeakMap(), badges = new WeakMap();
  const option = (id) => document.getElementById(id);
  const preference='jetty-show-sheet-numbers';
  let showSheets=true;
@@ -12,6 +12,10 @@
    const label=document.createElement('label'),input=document.createElement('input');
    label.className='inline-check';input.type='checkbox';input.checked=showSheets;
    label.style.whiteSpace='nowrap';label.append(input,' SHT 번호');host.append(label);
+   const badge=document.createElement('span');
+   badge.hidden=true;badge.setAttribute('role','status');
+   badge.style.cssText='font-size:12px;line-height:1.3;padding:3px 7px;border:1px solid #c79b28;border-radius:4px;background:#fff6ce;color:#57410b;white-space:nowrap';
+   host.append(badge);badges.set(map,badge);
    controls.push({map,input});
    input.onchange=()=>{
     showSheets=input.checked;
@@ -101,34 +105,31 @@
   c.restore();
   labelHits.set(map,placed);
  }
+ function setBadge(map,text=''){
+  const badge=badges.get(map);
+  if(!badge)return;
+  if(badge.textContent!==text)badge.textContent=text;
+  badge.hidden=!text;
+ }
  function draw(map) {
   if(map._pdfLayers)return;
   labelHits.delete(map);
-  if(!showSheets)return;
   const selection=selections.get(map);
-  if (!selection) {drawOverview(map);return;}
-  const scale=pixelScale(map), zoomRatio=selection.scale>0?Math.min(1,scale/selection.scale):1;
-  if(zoomRatio<.6){selections.delete(map);drawOverview(map);return;}
-  const {edge,hit}=selection.items[selection.index];
-  if (!state.routeEdges.includes(edge)||!visible(map,edge)) {selections.delete(map);return;}
+  if(!showSheets||!selection){
+   setBadge(map);
+   if(showSheets)drawOverview(map);
+   return;
+  }
+  const {edge}=selection.items[selection.index],scale=pixelScale(map);
+  if((selection.scale>0&&scale/selection.scale<.6)||!state.routeEdges.includes(edge)||!visible(map,edge)){
+   selections.delete(map);setBadge(map);drawOverview(map);return;
+  }
   highlightSheet(map,edge.page);
-  const a=map.screen(edge.points[hit.i-1]),b=map.screen(edge.points[hit.i]);
-  const x=a.x+(b.x-a.x)*hit.t,y=a.y+(b.y-a.y)*hit.t,W=map.width,H=map.height;
-  if(x<0||x>W||y<0||y>H||W<100||H<95)return;
   const identity=state.pageIdentities.find(id=>id.pdfPage===edge.page);
-  const drawing=identity?.drawingInfo?.values?.dwg||identity?.isoNo||edge.isoNo||edge.sourceDocument||'도면번호 미확인';
-  const iso=identity?.isoNo;
+  const drawing=identity?.isoNo||edge.isoNo||identity?.drawingInfo?.values?.dwg||'도면번호 미확인';
   const sheet=identity?.sheetNo==null?'SHT 미확인':'SHT '+String(identity.sheetNo).padStart(2,'0');
-  const labels=[String(drawing), (iso&&iso!==drawing?iso+'  ·  ':'')+sheet];
-  if(selection.items.length>1)labels.push((selection.index+1)+' / '+selection.items.length+' 겹친 도면 · 다시 클릭');
-  const c=map.ctx,size=Math.max(11,Math.max(15,Math.min(22,W*.018))*zoomRatio),pad=11*zoomRatio,maxWidth=Math.min(W-20,Math.max(268,W*.52));
-  c.save();c.font='bold '+size+'px Arial, Malgun Gothic, sans-serif';
-  const capWidth=(str)=>{if(c.measureText(str).width<=maxWidth-pad*2)return str;while(str.length>1&&c.measureText(str+'…').width>maxWidth-pad*2)str=str.slice(0,-1);return str+'…';};
-  const lines=labels.map(capWidth),w=Math.min(maxWidth,Math.max(...lines.map(str=>c.measureText(str).width))+pad*2),lineHeight=size*1.32,h=pad*2+lines.length*lineHeight;
-  const span=Math.min(130,Math.max(58,W*.12))*zoomRatio,left=Math.min(W-w-10,Math.max(10,x<W/2?x+span:x-span-w)),top=Math.min(H-h-8,Math.max(8,y+(y<H*.48?span*.62:-span*.62-h)));
-  c.strokeStyle='#183f64';c.lineWidth=2.5;c.beginPath();c.moveTo(x,y);c.lineTo(left<x?left+w:left,top+h/2);c.stroke();
-  c.fillStyle='#fff';c.fillRect(left,top,w,h);c.strokeRect(left,top,w,h);
-  c.fillStyle='#173a5c';c.textBaseline='top';lines.forEach((str,i)=>c.fillText(str,left+pad,top+pad+i*lineHeight));c.restore();
+  const cycle=selection.items.length>1?' · '+(selection.index+1)+'/'+selection.items.length:'';
+  setBadge(map,drawing+' · '+sheet+cycle);
  }
  function highlightSheet(map,page){
   const c=map.ctx;
